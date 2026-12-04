@@ -1,12 +1,20 @@
 -- Post-load checks (every query should return no rows) and orchestration.
 USE SCHEMA skypoints;
 
-SELECT member_id, COUNT(*) FROM member_current GROUP BY 1 HAVING COUNT(*) > 1;
-SELECT txn_id, COUNT(*) FROM redemption GROUP BY 1 HAVING COUNT(*) > 1;
+SELECT member_id, 
+       COUNT(*) 
+FROM member_current GROUP BY 1 HAVING COUNT(*) > 1;
+SELECT txn_id, 
+       COUNT(*) 
+FROM redemption GROUP BY 1 HAVING COUNT(*) > 1;
 
-SELECT member_id, COUNT(*) FROM (
-  SELECT member_id FROM table_ind UNION ALL SELECT member_id FROM table_usa
-  UNION ALL SELECT member_id FROM table_aus UNION ALL SELECT member_id FROM table_phl
+SELECT member_id, 
+       COUNT(*) 
+FROM (
+  SELECT member_id FROM table_ind 
+  UNION ALL SELECT member_id FROM table_usa
+  UNION ALL SELECT member_id FROM table_aus 
+  UNION ALL SELECT member_id FROM table_phl
   UNION ALL SELECT member_id FROM table_can)
 GROUP BY 1 HAVING COUNT(*) > 1;
 

@@ -169,7 +169,10 @@ def load_redemptions(db, path):
 
 
 MEMBER_REDEMPTIONS = """
-  SELECT m.member_id, m.member_name, m.country, m.tier_code,
+  SELECT m.member_id, 
+         m.member_name, 
+         m.country, 
+         m.tier_code,
          count(r.txn_id) AS txn_count,
          coalesce(sum(r.miles_redeemed) FILTER (WHERE r.status = 'COMPLETED'), 0) AS completed_miles,
          coalesce(sum(r.miles_redeemed) FILTER (WHERE r.status = 'PENDING'), 0) AS pending_miles

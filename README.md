@@ -2,10 +2,26 @@
 
 Splits loyalty members into per-country tables and flattens partner redemption JSON.
 
+## Setup
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/). Run from the project root:
+
+    uv venv --python 3.14
+    uv pip install -r requirements.txt
+
 ## Run
-    pip install -r requirements.txt
-    pytest
-    PYTHONPATH=src python -m skypoints.pipeline data/sample --as-of 2026-12-04
+PowerShell:
+
+    uv run --no-project pytest
+    $env:PYTHONUTF8 = "1"   # avoids UnicodeEncodeError when printing tables on Windows
+    $env:PYTHONPATH = "src"
+    uv run --no-project python -m skypoints.pipeline data/sample --as-of 2026-12-04
+
+macOS / Linux:
+
+    uv run --no-project pytest
+    PYTHONPATH=src uv run --no-project python -m skypoints.pipeline data/sample --as-of 2026-12-04
+
+Dependencies are listed in `requirements.txt`; `--no-project` makes uv use `.venv` without syncing `pyproject.toml`.
 
 ## Layout
 - `src/skypoints/`: local reference implementation (Python + DuckDB), covered by tests

@@ -5,8 +5,14 @@ CREATE OR REPLACE PROCEDURE load_redemptions() RETURNS STRING LANGUAGE SQL AS
 $$
 BEGIN
   CREATE OR REPLACE TEMPORARY TABLE flat (
-    txn_id STRING, member_id STRING, feed_date DATE, txn_date DATE, partner STRING,
-    miles NUMBER(12,0), status STRING, source_file STRING);
+                                          txn_id STRING, 
+                                          member_id STRING, 
+                                          feed_date DATE, 
+                                          txn_date DATE, 
+                                          partner STRING,
+                                          miles NUMBER(12,0), 
+                                          status STRING, 
+                                          source_file STRING);
 
   BEGIN TRANSACTION;
   INSERT INTO flat
@@ -17,8 +23,15 @@ BEGIN
       r.value:status::STRING, s.source_file
     FROM raw_redemption_stream s, LATERAL FLATTEN(input => s.payload:redemptions) r;
 
-  INSERT INTO dq_issue (source_file, record_key, severity, rule)
-    SELECT source_file, txn_id, 'reject', 'invalid_redemption' FROM flat
+  INSERT INTO dq_issue (source_file, 
+                        record_key, 
+                        severity, 
+                        rule)
+    SELECT source_file, 
+           txn_id, 
+           'reject', 
+           'invalid_redemption' 
+    FROM flat
     WHERE txn_id IS NULL OR member_id IS NULL OR feed_date IS NULL OR txn_date IS NULL
        OR miles IS NULL OR miles <= 0;
 
@@ -43,11 +56,16 @@ $$;
 -- Join back to the profile. Aggregate first so member rows are never multiplied.
 CREATE OR REPLACE VIEW v_member_redemption AS
 WITH r AS (
-  SELECT member_id, COUNT(*) txn_count,
-    SUM(IFF(status = 'COMPLETED', miles_redeemed, 0)) completed_miles,
-    SUM(IFF(status = 'PENDING', miles_redeemed, 0)) pending_miles
+  SELECT member_id, 
+         COUNT(*) txn_count,
+         SUM(IFF(status = 'COMPLETED', miles_redeemed, 0)) completed_miles,
+         SUM(IFF(status = 'PENDING', miles_redeemed, 0)) pending_miles
   FROM redemption GROUP BY member_id)
-SELECT m.member_id, m.member_name, m.country, m.tier_code,
-  COALESCE(r.txn_count,0) txn_count, COALESCE(r.completed_miles,0) completed_miles,
-  COALESCE(r.pending_miles,0) pending_miles
+SELECT m.member_id, 
+       m.member_name, 
+       m.country, 
+       m.tier_code,
+       COALESCE(r.txn_count,0) txn_count, 
+       COALESCE(r.completed_miles,0) completed_miles,
+       COALESCE(r.pending_miles,0) pending_miles
 FROM member_current m LEFT JOIN r ON r.member_id = m.member_id;
